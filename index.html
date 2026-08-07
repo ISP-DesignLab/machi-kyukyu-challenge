@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>キミならどうする？ まちの救急チャレンジ Ver.3</title>
+<style>
+:root{
+  --blue:#2f80ed; --good:#27ae60; --warn:#f2a13a; --bad:#eb5757;
+  --ink:#213547; --muted:#66798a; --line:#d8e5f2; --paper:#ffffff; --bg:#f3f9ff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  background:linear-gradient(180deg,#eaf5ff,#f9fcff); color:var(--ink); touch-action:manipulation;
+}
+.app{max-width:1180px;margin:0 auto;padding:16px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.brand{font-weight:900;font-size:clamp(23px,4vw,36px);line-height:1.2}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{font-size:12px;font-weight:800;border-radius:999px;padding:7px 11px;background:#e8f2ff;color:#1c5d9f}
+.card{background:#fff;border:1px solid var(--line);border-radius:24px;box-shadow:0 10px 30px rgba(34,70,110,.08);padding:20px}
+.hidden{display:none!important}
+.start{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;align-items:center}
+@media(max-width:900px){.start{grid-template-columns:1fr}}
+.btn{border:0;border-radius:16px;padding:15px 18px;font-size:18px;font-weight:900;cursor:pointer}
+.btn.primary{background:var(--blue);color:white}.btn.secondary{background:#eef5fb;color:#2b547b}
+.note{font-size:13px;color:var(--muted);line-height:1.7}
+.heroScene,.gameScene{
+  position:relative; overflow:hidden; min-height:370px; border-radius:22px; border:1px solid #cfe2f5;
+  background:linear-gradient(180deg,#bde3ff 0 57%,#e7f8ff 57% 68%,#d8f0cf 68%);
+}
+.sun{position:absolute;right:24px;top:22px;width:72px;height:72px;border-radius:50%;background:#ffd459;box-shadow:0 0 0 10px rgba(255,212,89,.18)}
+.tree{position:absolute;left:55px;bottom:52px;width:28px;height:118px;background:#8d5a32;border-radius:14px}
+.tree:before{content:"";position:absolute;left:-47px;top:-74px;width:122px;height:108px;border-radius:50%;background:#4fb868}
+.shade{position:absolute;left:10px;bottom:44px;width:230px;height:145px;border-radius:20px;background:rgba(47,128,237,.08);border:2px dashed rgba(47,128,237,.35)}
+.shadeLabel{position:absolute;left:26px;bottom:156px;font-weight:900;color:#245f93;background:rgba(255,255,255,.9);padding:5px 9px;border-radius:999px;font-size:13px}
+.bench{position:absolute;right:55px;bottom:75px;width:125px;height:13px;background:#9a6b47;border-radius:7px}
+.bench:before,.bench:after{content:"";position:absolute;bottom:-35px;width:9px;height:35px;background:#7c4e2f}.bench:before{left:12px}.bench:after{right:12px}
+.friend{
+  position:absolute;left:56%;bottom:78px;width:110px;height:145px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  transition:left .35s,bottom .35s,transform .25s; user-select:none; touch-action:none; cursor:grab;
+}
+.friend .face{font-size:76px;filter:saturate(1.1);transition:.25s}
+.friend .body{font-size:64px;margin-top:-14px}
+.friend.dragging{cursor:grabbing;transform:scale(1.05)}
+.player{position:absolute;left:44%;bottom:78px;font-size:80px;user-select:none}
+.sweat{position:absolute;font-size:26px;animation:drop 1.2s infinite}
+.s1{left:62%;bottom:200px}.s2{left:67%;bottom:175px;animation-delay:.45s}
+@keyframes drop{0%{transform:translateY(-4px);opacity:.9}100%{transform:translateY(12px);opacity:.1}}
+.uttie{position:absolute;right:22px;top:118px;width:108px;height:108px;border-radius:24px;background:linear-gradient(180deg,#f4fbff,#dcefff);border:1px solid #c9e2f8;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;color:#176397;padding:10px}
+.layout{display:grid;grid-template-columns:1.28fr .72fr;gap:16px}
+@media(max-width:980px){.layout{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:20px;padding:16px;background:#fcfeff}
+.stepTitle{font-size:clamp(21px,3.5vw,30px);font-weight:900;line-height:1.45}
+.statusGrid{display:grid;gap:12px}
+.statusCard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px}
+.timer{font-size:31px;font-weight:900}
+.bar{height:14px;background:#edf2f7;border-radius:999px;overflow:hidden}
+.bar>div{height:100%;width:100%;background:var(--blue);transition:width .2s}
+.bar.urgent>div{background:var(--bad)}
+.stateBadge{display:inline-block;border-radius:999px;padding:6px 10px;font-size:13px;font-weight:900}
+.good{background:#e9f8ef;color:#25814e}.mid{background:#fff4df;color:#9a6214}.bad{background:#ffeded;color:#bd3f3f}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tool{border:2px solid #d8e8f8;border-radius:18px;background:#f8fbff;padding:12px;text-align:center;font-weight:900;cursor:pointer;user-select:none;touch-action:none}
+.tool .icon{font-size:38px;display:block}.tool.active{border-color:var(--blue);background:#edf5ff}.tool.done{border-color:#87d7a8;background:#effaf3}
+.instruction{padding:14px 16px;border-radius:16px;background:#f0f7ff;border:1px solid #cfe3f7;line-height:1.75;font-weight:700}
+.feedback{margin-top:12px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);line-height:1.7}
+.feedback.goodbox{background:#effaf3;border-color:#b9e3c9}.feedback.warnbox{background:#fff7e8;border-color:#edd0a0}.feedback.badbox{background:#fff0f0;border-color:#efb5b5}
+.choiceGrid{display:grid;gap:10px}.choice{border:2px solid #d8e8f8;background:#f8fbff;border-radius:16px;padding:15px;text-align:left;font-size:16px;font-weight:800;cursor:pointer}
+.choice.correct{border-color:#86d7a7;background:#effaf3}.choice.wrong{border-color:#efaaaa;background:#fff2f2}
+.dragItem{
+  position:absolute;z-index:20;display:flex;align-items:center;justify-content:center;user-select:none;touch-action:none;cursor:grab
+}
+#drink{right:30px;bottom:38px;font-size:54px}
+#towel{right:105px;bottom:40px;font-size:52px}
+#fan{right:180px;bottom:38px;font-size:54px}
+.actionZone{position:absolute;left:calc(56% - 40px);bottom:135px;width:145px;height:115px;border-radius:50%;border:2px dashed rgba(39,174,96,.38);pointer-events:none}
+.flash{animation:flash .5s}
+@keyframes flash{0%{filter:brightness(1)}50%{filter:brightness(1.25)}100%{filter:brightness(1)}}
+.shake{animation:shake .25s 2}@keyframes shake{0%{transform:translateX(0)}25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}100%{transform:translateX(0)}}
+.resultGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:760px){.resultGrid{grid-template-columns:1fr}}
+.resultCard{border:1px solid var(--line);border-radius:18px;padding:16px;background:#fcfeff}.big{font-size:42px;font-weight:900}
+.timeline{display:grid;gap:10px;margin-top:12px}.timelineItem{border:1px solid var(--line);border-radius:16px;padding:14px;background:#fff}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">キミならどうする？<br>まちの救急チャレンジ</div>
+    <div class="chips"><span class="chip">小学生向け</span><span class="chip">選ぶ＋触って助ける</span><span class="chip">タイムトライアル</span></div>
+  </div>
+
+  <section id="startScreen" class="card start">
+    <div>
+      <h1 style="margin-top:0">見て、考えて、触って助けよう！</h1>
+      <p>公園で友だちが暑さで具合が悪くなりました。まずはどうするかを選び、そのあと<strong>画面上で友だちを日陰へ動かしたり、タオルで汗をふいたり、うちわであおいだり</strong>して助けます。</p>
+      <p>正しい対応では顔色が少しずつよくなり、対応が遅れたり誤ったことをすると状態が悪くなります。</p>
+      <button class="btn primary" onclick="startGame()">チャレンジ開始</button>
+      <p class="note">※「うってぃくん」は仮ナビ表示です。正式画像をいただければ差し替えできます。</p>
+    </div>
+    <div class="heroScene">
+      <div class="sun"></div><div class="tree"></div><div class="shade"></div><div class="shadeLabel">日かげ</div>
+      <div class="player">🧒</div>
+      <div class="friend"><div class="face">🥵</div><div class="body">🧍</div></div>
+      <div class="sweat s1">💧</div><div class="sweat s2">💧</div>
+      <div class="uttie">うってぃくん<br>ナビ（仮）</div>
+    </div>
+  </section>
+
+  <section id="gameScreen" class="hidden">
+    <div class="layout">
+      <div class="card">
+        <div id="scene" class="gameScene">
+          <div class="sun"></div><div class="tree"></div><div class="shade"></div><div class="shadeLabel">日かげ</div><div class="bench"></div>
+          <div id="player" class="player">🧒</div>
+          <div id="friend" class="friend"><div id="friendFace" class="face">🥵</div><div class="body">🧍</div></div>
+          <div id="sweat1" class="sweat s1">💧</div><div id="sweat2" class="sweat s2">💧</div>
+          <div id="actionZone" class="actionZone"></div>
+          <div id="drink" class="dragItem hidden">🥤</div>
+          <div id="towel" class="dragItem hidden">🧻</div>
+          <div id="fan" class="dragItem hidden">🪭</div>
+          <div class="uttie">うってぃくん<br>ナビ（仮）</div>
+        </div>
+
+        <div class="panel" style="margin-top:14px">
+          <div id="stepTitle" class="stepTitle"></div>
+          <div id="instruction" class="instruction"></div>
+          <div id="choiceArea" class="choiceGrid" style="margin-top:12px"></div>
+          <div id="feedback" class="feedback hidden"></div>
+          <div style="margin-top:14px;display:flex;justify-content:flex-end">
+            <button id="nextBtn" class="btn primary hidden" onclick="nextStep()">次へ</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="statusGrid">
+        <div id="timerCard" class="statusCard">
+          <div style="display:flex;justify-content:space-between;align-items:center"><strong>のこり時間</strong><span id="hurry" class="bad hidden" style="padding:5px 9px;border-radius:999px;font-size:12px;font-weight:900">いそいで！</span></div>
+          <div id="timerBarWrap" class="bar" style="margin-top:10px"><div id="timerBar"></div></div>
+          <div class="timer"><span id="timeLeft">15</span> 秒</div>
+          <div class="note">時間がかかると友だちの状態が少しずつ悪くなります。</div>
+        </div>
+
+        <div class="statusCard">
+          <strong>友だちの状態</strong>
+          <div style="margin-top:9px"><span id="stateBadge" class="stateBadge mid">心配</span></div>
+          <div class="bar" style="margin-top:10px"><div id="stateBar" style="width:55%;background:linear-gradient(90deg,#ef7373,#f2a13a,#29ae60)"></div></div>
+          <div id="stateText" style="margin-top:9px;line-height:1.7">つらそうです。早めに助けよう。</div>
+        </div>
+
+        <div class="statusCard">
+          <strong>できたこと</strong>
+          <div id="taskList" style="margin-top:9px;line-height:1.9">
+            □ 日かげへ移す<br>
+            □ 汗をふく<br>
+            □ うちわであおぐ<br>
+            □ 飲み物を判断する
+          </div>
+        </div>
+
+        <div class="statusCard">
+          <strong>スコア</strong>
+          <div id="score" class="big">0</div>
+          <div class="note">正しい判断と操作で得点。速さは少しだけ加点します。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="resultScreen" class="card hidden">
+    <div class="chips"><span class="chip">結果を見る</span><span class="chip">ふり返り</span></div>
+    <h2>今回のチャレンジ結果</h2>
+    <div class="resultGrid">
+      <div class="resultCard"><div>合計スコア</div><div id="finalScore" class="big">0</div></div>
+      <div class="resultCard"><div>友だちの最終状態</div><div id="finalFace" class="big">🙂</div><div id="finalStateText"></div></div>
+      <div class="resultCard"><div>できた処置</div><div id="finalTasks" style="line-height:1.9;margin-top:8px"></div></div>
+    </div>
+    <h3 style="margin-top:22px">ふり返り</h3>
+    <div id="timeline" class="timeline"></div>
+    <div class="feedback goodbox" style="margin-top:14px">
+      <strong>今回のポイント</strong><br>
+      ① 暑い場所から涼しい場所へ移す。<br>
+      ② 近くの大人に知らせる。<br>
+      ③ 体を冷やす。<br>
+      ④ 意識がはっきりしている場合は水分を考える。<br>
+      ⑤ 反応が悪い・ぼんやりしている場合は、むりに飲ませず救急要請を考える。
+    </div>
+    <div style="margin-top:18px"><button class="btn primary" onclick="restart()">もう一度やる</button></div>
+  </section>
+</div>
+
+<script>
+const STEPS = [
+  {
+    kind:"choice",
+    title:"場面1：まず、どうする？",
+    text:"友だちは顔が赤く、汗をたくさんかいて『気持ち悪い』と言っています。",
+    choices:[
+      {text:"日かげや涼しい場所へ移し、近くの大人に知らせる",correct:true,delta:10,points:3,fb:"よい判断です。まず暑い場所から離し、大人に知らせます。"},
+      {text:"家まで歩いて帰らせる",correct:false,delta:-12,points:0,fb:"歩かせると状態が悪くなることがあります。無理に移動させません。"},
+      {text:"そのまま遊びを続ける",correct:false,delta:-15,points:0,fb:"体調の変化を見逃さず、早めに対応することが大切です。"}
+    ]
+  },
+  {
+    kind:"dragFriend",
+    title:"場面2：友だちを日かげへ移そう",
+    text:"友だちを指でつかんで、左側の『日かげ』までゆっくり動かしてください。"
+  },
+  {
+    kind:"towel",
+    title:"場面3：汗をふこう",
+    text:"タオルを選び、友だちの顔から首のあたりを指で2回以上なぞってください。"
+  },
+  {
+    kind:"fan",
+    title:"場面4：うちわであおごう",
+    text:"うちわを選び、友だちの近くで左右に3往復させてください。"
+  },
+  {
+    kind:"drinkChoice",
+    title:"場面5：飲み物はどうする？",
+    text:"友だちは会話できています。『少し飲めそう』と答えました。どうしますか？",
+    choices:[
+      {text:"少しずつ飲めるように飲み物を渡す",correct:true,delta:10,points:3,fb:"よい判断です。意識がはっきりし、自分で飲めるなら少しずつ水分をとることを考えます。"},
+      {text:"一気に全部飲ませる",correct:false,delta:-5,points:1,fb:"一気飲みではなく、無理のない範囲で少しずつが大切です。"},
+      {text:"反応を確認せず無理に口へ入れる",correct:false,delta:-15,points:0,fb:"無理に飲ませるのは危険です。特に反応が悪い人には飲ませません。"}
+    ]
+  },
+  {
+    kind:"drinkDrag",
+    title:"場面6：飲み物を渡そう",
+    text:"飲み物を指で友だちのところまで動かしてください。"
+  },
+  {
+    kind:"finalChoice",
+    title:"場面7：まだぼんやりしてきたら？",
+    text:"少し休ませているうちに、友だちの返事が遅くなってきました。次にどうする？",
+    choices:[
+      {text:"大人と協力して119番通報を考える",correct:true,delta:5,points:4,fb:"よい判断です。反応が悪くなってきた場合は、救急要請を考えます。"},
+      {text:"もっと飲み物を飲ませる",correct:false,delta:-15,points:0,fb:"反応が悪い人に無理に飲ませるのは危険です。"},
+      {text:"もう少しだけ一人で様子を見る",correct:false,delta:-15,points:0,fb:"悪化しているときは大人と協力して早めに助けを求めます。"}
+    ]
+  }
+];
+
+let stepIndex=0, score=0, condition=55, timer=null, timeLeft=15, answered=false;
+let task = {shade:false,towel:false,fan:false,drink:false};
+let log=[];
+let activeDrag=null, dragOffset={x:0,y:0};
+let wipeCount=0, fanCrosses=0, lastFanSide=null;
+let startPos={};
+
+const $=id=>document.getElementById(id);
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+function stateInfo(){
+  if(condition>=80)return{face:"🙂",badge:"回復してきた",cls:"good",text:"顔色がよくなってきました。引き続き大人と協力しよう。"};
+  if(condition>=55)return{face:"🥵",badge:"心配",cls:"mid",text:"まだつらそうです。早めに助けよう。"};
+  if(condition>=30)return{face:"😵",badge:"悪化",cls:"bad",text:"かなりつらそうです。急いで大人と対応しよう。"};
+  return{face:"🆘",badge:"かなり危険",cls:"bad",text:"とても危険な状態です。すぐに大人と救急要請を考えよう。"};
+}
+function updateStatus(){
+  const s=stateInfo();
+  $("friendFace").textContent=s.face;
+  $("stateBadge").textContent=s.badge;
+  $("stateBadge").className="stateBadge "+s.cls;
+  $("stateText").textContent=s.text;
+  $("stateBar").style.width=condition+"%";
+  $("score").textContent=score;
+  $("taskList").innerHTML=(task.shade?"✅":"□")+" 日かげへ移す<br>"+(task.towel?"✅":"□")+" 汗をふく<br>"+(task.fan?"✅":"□")+" うちわであおぐ<br>"+(task.drink?"✅":"□")+" 飲み物を判断する";
+  $("sweat1").style.display=task.towel?"none":"block";
+  $("sweat2").style.display=task.towel?"none":"block";
+}
+
+function startGame(){
+  $("startScreen").classList.add("hidden");
+  $("resultScreen").classList.add("hidden");
+  $("gameScreen").classList.remove("hidden");
+  stepIndex=0;score=0;condition=55;task={shade:false,towel:false,fan:false,drink:false};log=[];
+  resetFriendPos();updateStatus();renderStep();
+}
+function resetFriendPos(){
+  const f=$("friend"); f.style.left="56%"; f.style.bottom="78px"; f.style.top="auto";
+}
+function renderStep(){
+  answered=false; wipeCount=0; fanCrosses=0; lastFanSide=null;
+  const st=STEPS[stepIndex];
+  $("stepTitle").textContent=st.title;
+  $("instruction").textContent=st.text;
+  $("choiceArea").innerHTML="";
+  $("feedback").className="feedback hidden";
+  $("nextBtn").classList.add("hidden");
+  $("drink").classList.add("hidden"); $("towel").classList.add("hidden"); $("fan").classList.add("hidden");
+  clearInterval(timer);
+
+  if(st.kind==="choice"||st.kind==="drinkChoice"||st.kind==="finalChoice"){
+    st.choices.forEach((c,i)=>{
+      const b=document.createElement("button"); b.className="choice"; b.textContent=String.fromCharCode(65+i)+". "+c.text;
+      b.onclick=()=>choose(c,b,st.kind); $("choiceArea").appendChild(b);
+    });
+  }
+  if(st.kind==="dragFriend") enableFriendDrag();
+  if(st.kind==="towel") { $("towel").classList.remove("hidden"); enableToolDrag("towel"); }
+  if(st.kind==="fan") { $("fan").classList.remove("hidden"); enableToolDrag("fan"); }
+  if(st.kind==="drinkDrag") { $("drink").classList.remove("hidden"); enableToolDrag("drink"); }
+
+  startTimer();
+}
+
+function startTimer(){
+  timeLeft=15;updateTimer();
+  timer=setInterval(()=>{
+    timeLeft--; updateTimer();
+    if(timeLeft===8||timeLeft===4){condition=clamp(condition-2,0,100);updateStatus();}
+    if(timeLeft<=0){clearInterval(timer);timeoutStep();}
+  },1000);
+}
+function updateTimer(){
+  $("timeLeft").textContent=timeLeft;
+  $("timerBar").style.width=(timeLeft/15*100)+"%";
+  const urg=timeLeft<=5;
+  $("hurry").classList.toggle("hidden",!urg);
+  $("timerBarWrap").classList.toggle("urgent",urg);
+  $("timerCard").classList.toggle("pulse",urg);
+}
+function speedBonus(){return timeLeft>=10?2:timeLeft>=6?1:0;}
+
+function choose(c,b,kind){
+  if(answered)return;answered=true;clearInterval(timer);
+  document.querySelectorAll(".choice").forEach(x=>x.disabled=true);
+  b.classList.add(c.correct?"correct":"wrong");
+  const sb=speedBonus();score+=c.points+sb;condition=clamp(condition+c.delta,0,100);
+  if(kind==="drinkChoice"&&c.correct) task.drink=true;
+  log.push({title:STEPS[stepIndex].title,action:c.text,result:c.correct?"よい判断":"再確認",points:c.points+sb});
+  $("feedback").className="feedback "+(c.correct?"goodbox":"badbox");
+  $("feedback").innerHTML="<strong>"+(c.correct?"いい判断！":"考えてみよう")+"</strong><br>"+c.fb+"<br><br>判断 "+c.points+"点 ＋ 速さ "+sb+"点";
+  $("nextBtn").classList.remove("hidden");
+  updateStatus(); flashFriend(c.correct);
+}
+
+function timeoutStep(){
+  if(answered)return;answered=true;
+  condition=clamp(condition-10,0,100);updateStatus();
+  log.push({title:STEPS[stepIndex].title,action:"時間切れ",result:"再確認",points:0});
+  $("feedback").className="feedback badbox";
+  $("feedback").innerHTML="<strong>時間切れ！</strong><br>迷っている間に友だちの状態が悪くなりました。緊急時は、完ぺきに分からなくても大人に助けを求めることが大切です。";
+  $("nextBtn").classList.remove("hidden");
+  $("scene").classList.add("shake");setTimeout(()=>$("scene").classList.remove("shake"),550);
+  disableInteractions();
+}
+function disableInteractions(){
+  $("friend").onpointerdown=null;
+  ["towel","fan","drink"].forEach(id=>$(id).onpointerdown=null);
+}
+
+function enableFriendDrag(){
+  const f=$("friend");
+  f.onpointerdown=e=>{
+    activeDrag=f; f.setPointerCapture(e.pointerId); f.classList.add("dragging");
+    const r=f.getBoundingClientRect();dragOffset.x=e.clientX-r.left;dragOffset.y=e.clientY-r.top;
+  };
+  f.onpointermove=e=>moveDrag(e,f);
+  f.onpointerup=e=>{
+    f.classList.remove("dragging");activeDrag=null; checkShadeDrop();
+  };
+}
+function enableToolDrag(id){
+  const el=$(id);
+  el.onpointerdown=e=>{
+    activeDrag=el;el.setPointerCapture(e.pointerId);const r=el.getBoundingClientRect();
+    dragOffset.x=e.clientX-r.left;dragOffset.y=e.clientY-r.top;startPos={left:el.style.left,top:el.style.top,right:el.style.right,bottom:el.style.bottom};
+  };
+  el.onpointermove=e=>{
+    moveDrag(e,el);
+    if(id==="towel") trackTowel(el);
+    if(id==="fan") trackFan(el);
+  };
+  el.onpointerup=e=>{
+    activeDrag=null;
+    if(id==="drink")checkDrinkDrop(el);
+  };
+}
+function moveDrag(e,el){
+  if(activeDrag!==el)return;
+  const sr=$("scene").getBoundingClientRect();
+  let x=e.clientX-sr.left-dragOffset.x, y=e.clientY-sr.top-dragOffset.y;
+  x=clamp(x,0,sr.width-el.offsetWidth);y=clamp(y,0,sr.height-el.offsetHeight);
+  el.style.left=x+"px";el.style.top=y+"px";el.style.right="auto";el.style.bottom="auto";
+}
+function overlap(a,b){
+  const r1=a.getBoundingClientRect(),r2=b.getBoundingClientRect();
+  return !(r1.right<r2.left||r1.left>r2.right||r1.bottom<r2.top||r1.top>r2.bottom);
+}
+function checkShadeDrop(){
+  const f=$("friend"), shade=document.querySelector(".gameScene .shade");
+  if(overlap(f,shade)){
+    task.shade=true;condition=clamp(condition+15,0,100);score+=4+speedBonus();
+    completeAction("友だちを日かげへ移した","よい操作",4+speedBonus(),"日かげへ移すことができました。");
+    updateStatus();flashFriend(true);f.onpointerdown=null;
+  } else {
+    condition=clamp(condition-4,0,100);updateStatus();
+    $("feedback").className="feedback warnbox";$("feedback").innerHTML="<strong>もう少し！</strong><br>友だちを左側の『日かげ』の中まで動かしてみよう。";
+  }
+}
+function trackTowel(el){
+  if(overlap(el,$("friend"))){
+    wipeCount++;
+    if(wipeCount===15 || wipeCount===30){
+      $("friend").classList.add("flash");setTimeout(()=>$("friend").classList.remove("flash"),450);
+    }
+    if(wipeCount>=30&&!task.towel){
+      task.towel=true;condition=clamp(condition+10,0,100);score+=3+speedBonus();
+      completeAction("タオルで汗をふいた","よい操作",3+speedBonus(),"顔から首のあたりをやさしくふくことができました。");
+      updateStatus();el.onpointerdown=null;
+    }
+  }
+}
+function trackFan(el){
+  const fr=$("friend").getBoundingClientRect(), er=el.getBoundingClientRect();
+  const cx=er.left+er.width/2, fx=fr.left+fr.width/2;
+  if(Math.abs((er.top+er.height/2)-(fr.top+fr.height/2))<140){
+    const side=cx<fx?"L":"R";
+    if(lastFanSide&&side!==lastFanSide) fanCrosses++;
+    lastFanSide=side;
+    if(fanCrosses>=6&&!task.fan){
+      task.fan=true;condition=clamp(condition+10,0,100);score+=3+speedBonus();
+      completeAction("うちわであおいだ","よい操作",3+speedBonus(),"左右に動かして風を送ることができました。");
+      updateStatus();el.onpointerdown=null;
+    }
+  }
+}
+function checkDrinkDrop(el){
+  if(overlap(el,$("friend"))){
+    condition=clamp(condition+8,0,100);score+=2+speedBonus();
+    completeAction("飲み物を友だちに渡した","よい操作",2+speedBonus(),"友だちが自分で飲める状態なので、少しずつ飲めるように渡しました。");
+    updateStatus();el.onpointerdown=null;
+  }else{
+    $("feedback").className="feedback warnbox";$("feedback").innerHTML="<strong>もう少し！</strong><br>飲み物を友だちのところまで動かしてみよう。";
+  }
+}
+function completeAction(action,result,points,msg){
+  clearInterval(timer);answered=true;
+  log.push({title:STEPS[stepIndex].title,action:action,result:result,points:points});
+  $("feedback").className="feedback goodbox";
+  $("feedback").innerHTML="<strong>できた！</strong><br>"+msg+"<br><br>操作得点 "+points+"点";
+  $("nextBtn").classList.remove("hidden");
+}
+function flashFriend(ok){
+  $("friend").classList.add(ok?"flash":"shake");setTimeout(()=>$("friend").classList.remove("flash","shake"),550);
+}
+function nextStep(){
+  stepIndex++;
+  if(stepIndex<STEPS.length)renderStep();else showResult();
+}
+function showResult(){
+  clearInterval(timer);$("gameScreen").classList.add("hidden");$("resultScreen").classList.remove("hidden");
+  const s=stateInfo();$("finalScore").textContent=score;$("finalFace").textContent=s.face;$("finalStateText").textContent=s.text;
+  $("finalTasks").innerHTML=(task.shade?"✅":"□")+" 日かげへ移す<br>"+(task.towel?"✅":"□")+" 汗をふく<br>"+(task.fan?"✅":"□")+" うちわであおぐ<br>"+(task.drink?"✅":"□")+" 飲み物の判断";
+  $("timeline").innerHTML=log.map(x=>'<div class="timelineItem"><strong>'+x.title+'</strong><br>'+x.action+'<br><span class="note">'+x.result+' / '+x.points+'点</span></div>').join("");
+}
+function restart(){startGame();}
+</script>
+</body>
+</html>
